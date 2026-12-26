@@ -26,14 +26,16 @@ class Zankou12324(Zankou):
     SECOND_Q_WAIT = 3.2           # 第一段 Q 后等待第二段 Q 亮起上限
     POST_QQ_EE_TIMEOUT = 14.5     # 双 Q 后"持续平A等CD -> 再双E"最长耗时上限 (实测需 10~12.5s)
     GOLD_E_CHARGE_TIMEOUT = 6.5   # 过渡充能段单次黄E最长耗时上限
-    CHARGE_NA_MIN_SECONDS = 3.5   # 过渡段 [1] 持续平A充能最短时长 (确保残虹 Q 能量补足)
-    CHARGE_NA_MAX_SECONDS = 9.0   # 过渡段 [1] 持续平A充能最长时长 (防拖沓兜底)
-    ADLER_E_SYNC_TARGET = 12.2    # 切入爆发前戏前, 距上次阿德勒E至少已过非冻结秒数 (12.2 + 前戏~4.1s >= 16s E CD)
-    SAKIRI_Q_SYNC_TARGET = 26.0   # 切入爆发前戏前, 距上次早雾真Q至少已过非冻结秒数 (真机约25~28s周期)
+    CHARGE_NA_MIN_SECONDS = 2.5   # 过渡段 [1] 持续平A充能最短时长 (压缩循环周期至 ~50s, 兼顾残虹 Q 能量)
+    CHARGE_NA_READY_MIN = 2.0     # 若残虹紫Q/大招已亮, 最短停留 2.0s 且全队CD对齐即可提早切入爆发
+    CHARGE_NA_MAX_SECONDS = 6.8   # 过渡段 [1] 持续平A充能最长时长 (防拖沓兜底)
+    ADLER_E_SYNC_TARGET = 10.2    # 切入爆发前戏前, 距上次阿德勒E至少已过非冻结秒数 (10.2 + 前戏~5.0s + 4.5s容错 精准踩16s CD)
+    SAKIRI_Q_SYNC_TARGET = 23.0   # 切入爆发前戏前, 距上次早雾真Q至少已过非冻结秒数 (紧贴早雾约22~24s实战周期)
     HEAVY_HOLD_MAX = 0.55         # 单次蓄力重击最长按住时长 (亮E/亮紫Q立刻松手中断)
     HEAVY_POLL_STEP = 0.06        # 蓄力期间轮询间隔
     POST_HEAVY_PAUSE = 0.08       # 松手后短暂间隔防连按吞输入
     NA_INTERVAL = 0.12            # 冷却等待/充能普攻间隔
+    FAST_SOUND_CHECK_INTERVAL = 0.025  # 长站场普攻期 25ms 轮询声音闪避标志 (不改阈值, 零假闪副作用)
     MIN_SWITCH_DWELL = 1.15       # 单步最短驻场非冻结秒数 (规避 1.0s 切人 CD 卡死)
     REAL_Q_MIN_DURATION = 1.0     # 真大招动画最短耗时门槛 (过滤 0.08s 假 Q 误判)
     INTRO_POLL_INTERVAL = 0.06    # 入场早退轮询间隔
@@ -172,46 +174,51 @@ class Zankou12324(Zankou):
         """爆发阶段 [1]: 长A黄E -> 长A紫E -> 双Q -> 持续平A等CD -> 再次双E."""
         step_start = self.clock.now()
         self.logger.info("Zankou12324: step_burst_eeqqee [1] start")
-
-        # 1) 前段双E (若进场紫Q已亮则直接双Q)
+        prev_interval = getattr(self.task, "sleep_check_interval", 0.1)
+        self.task.sleep_check_interval = min(prev_interval, self.FAST_SOUND_CHECK_INTERVAL)
         pre_e = 0
-        if not self.find_ult_purple():
-            pre_e = self._cast_ee_pair(
-                timeout=self.PRE_QQ_EE_TIMEOUT,
-                stop_on_ult_purple=True,
-                wait_cd_with_na=False,
-                label="pre-qq",
-            )
-            if not self.find_ult_purple():
-                self.task.wait_until(
-                    self.find_ult_purple,
-                    post_action=self.click_with_interval,
-                    time_out=self.PURPLE_ULT_WAIT,
-                )
-
-        # 2) 中段双Q
         q_casts = 0
-        if self.task.combat_session.use_ultimate and (self.find_ult_purple() or self.ultimate_available()):
-            if self._try_real_ultimate("Q#1"):
-                q_casts += 1
-                self.task.wait_until(
-                    self.ultimate_available,
-                    post_action=self.click_with_interval,
-                    time_out=self.SECOND_Q_WAIT,
+        post_e = 0
+        try:
+            # 1) 前段双E (若进场紫Q已亮则直接双Q, 吃满早雾20s增益窗)
+            if not self.find_ult_purple():
+                pre_e = self._cast_ee_pair(
+                    timeout=self.PRE_QQ_EE_TIMEOUT,
+                    stop_on_ult_purple=True,
+                    wait_cd_with_na=False,
+                    label="pre-qq",
                 )
-                self.check_combat()
-                if self.ultimate_available() and self._try_real_ultimate("Q#2"):
+                if not self.find_ult_purple():
+                    self.task.wait_until(
+                        self.find_ult_purple,
+                        post_action=self.click_with_interval,
+                        time_out=self.PURPLE_ULT_WAIT,
+                    )
+
+            # 2) 中段双Q
+            if self.task.combat_session.use_ultimate and (self.find_ult_purple() or self.ultimate_available()):
+                if self._try_real_ultimate("Q#1"):
                     q_casts += 1
+                    self.task.wait_until(
+                        self.ultimate_available,
+                        post_action=self.click_with_interval,
+                        time_out=self.SECOND_Q_WAIT,
+                    )
+                    self.check_combat()
+                    if self.ultimate_available() and self._try_real_ultimate("Q#2"):
+                        q_casts += 1
 
-        # 3) 后段双E: 双Q后持续平A, 待技能冷却后再打出黄E -> 紫E
-        post_e = self._cast_ee_pair(
-            timeout=self.POST_QQ_EE_TIMEOUT,
-            stop_on_ult_purple=False,
-            wait_cd_with_na=True,
-            label="post-qq",
-        )
+            # 3) 后段双E: 双Q后持续平A, 待技能冷却后再打出黄E -> 紫E
+            post_e = self._cast_ee_pair(
+                timeout=self.POST_QQ_EE_TIMEOUT,
+                stop_on_ult_purple=False,
+                wait_cd_with_na=True,
+                label="post-qq",
+            )
 
-        self._ensure_min_dwell(step_start)
+            self._ensure_min_dwell(step_start)
+        finally:
+            self.task.sleep_check_interval = prev_interval
         self.logger.info(
             f"Zankou12324: step_burst_eeqqee end "
             f"(pre_e={pre_e}, qq={q_casts}, post_e={post_e}, cycle_full={bool(self.is_cycle_full())})"
@@ -279,19 +286,26 @@ class Zankou12324(Zankou):
         self.logger.info("Zankou12324: step_charge_na_sync [1] (过渡平A充能+对齐早雾Q/阿德勒E冷却)")
         timer = self.clock.timer(timeout=self.CHARGE_NA_MAX_SECONDS)
         exit_reason = "max_timeout"
-        while not timer.expired():
-            self.check_combat()
-            self.normal_attack()
-            self.sleep(self.NA_INTERVAL)
+        prev_interval = getattr(self.task, "sleep_check_interval", 0.1)
+        self.task.sleep_check_interval = min(prev_interval, self.FAST_SOUND_CHECK_INTERVAL)
+        try:
+            while not timer.expired():
+                self.check_combat()
+                self.normal_attack()
+                self.sleep(self.NA_INTERVAL)
 
-            elapsed_nf = self.time_elapsed_accounting_for_freeze(step_start)
-            if elapsed_nf >= self.CHARGE_NA_MIN_SECONDS:
-                ready, detail = self._team_burst_window_ready()
-                if ready:
-                    exit_reason = f"synced({detail}, nf={elapsed_nf:.2f}s)"
-                    break
+                elapsed_nf = self.time_elapsed_accounting_for_freeze(step_start)
+                q_ready_self = bool(self.find_ult_purple() or self.ultimate_available())
+                min_needed = self.CHARGE_NA_READY_MIN if q_ready_self else self.CHARGE_NA_MIN_SECONDS
+                if elapsed_nf >= min_needed:
+                    ready, detail = self._team_burst_window_ready()
+                    if ready:
+                        exit_reason = f"synced({detail}, nf={elapsed_nf:.2f}s, self_q={q_ready_self})"
+                        break
 
-        self._ensure_min_dwell(step_start)
+            self._ensure_min_dwell(step_start)
+        finally:
+            self.task.sleep_check_interval = prev_interval
         self.logger.info(
             f"Zankou12324: step_charge_na_sync end (reason={exit_reason}, "
             f"ult_purple={bool(self.find_ult_purple())}, ult_avail={bool(self.ultimate_available())})"

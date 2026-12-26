@@ -25,7 +25,8 @@ class ZeroDiagram(Zero):
     A_CYCLE_TIMEOUT = 6.0      # 步骤 [9] 纯普攻打满环合上限
     CYCLE_FILL_TIMEOUT = 2.0   # 1E 后补满环合上限
     INTRO_HANDOFF_SETTLE = 1.15  # 步骤 [11] 环合入场稳定耗时 (确保创生结算且 >=1.15s 规避 1.0s 切人 CD 卡死)
-    MIN_SWITCH_DWELL = 1.15    # 步骤 [9]/[11] 最短非冻结驻场秒数 (防 0.25s 极速满环合触发假切人)
+    MIN_SWITCH_DWELL = 1.15    # 全节点最短非冻结驻场秒数 (防 0.25s 极速满环合触发假切人)
+    FAST_SOUND_CHECK_INTERVAL = 0.025  # 普攻攒环合期 25ms 响应声音闪避 (不改阈值)
     CYCLE_CONFIRM_DELAY = 0.06 # 连续 2 帧环合满防抖间隔
     ATTACK_INTERVAL = 0.13     # 普攻间隔
     INTRO_POLL_INTERVAL = 0.08 # 入场早退轮询间隔
@@ -125,20 +126,30 @@ class ZeroDiagram(Zero):
             self.normal_attack()
             self.sleep(self.ATTACK_INTERVAL)
 
+    def _ensure_min_dwell(self, step_start: float):
+        while self.time_elapsed_accounting_for_freeze(step_start) < self.MIN_SWITCH_DWELL:
+            self.check_combat()
+            self.normal_attack()
+            self.sleep(self.ATTACK_INTERVAL)
+
     def step_qe_cycle(self) -> bool:
         """步骤 [3] 记录1: 1Q+1E (瞬满环合 -> 环合切九原)."""
+        step_start = self.clock.now()
         self.logger.info("ZeroDiagram: step_qe_cycle [3] (记录1 1Q+E)")
         self._try_cast_q()
         self._try_cast_e(wait_timeout=2.5)
         self._ensure_cycle_full(self.CYCLE_FILL_TIMEOUT)
+        self._ensure_min_dwell(step_start)
         self.logger.info(f"ZeroDiagram: step_qe_cycle end, cycle_full={bool(self.is_cycle_full())}")
         return True
 
     def step_e_cycle(self) -> bool:
         """步骤 [6]: 1E (瞬满环合 -> 环合切九原)."""
+        step_start = self.clock.now()
         self.logger.info("ZeroDiagram: step_e_cycle [6] (1E)")
         self._try_cast_e(wait_timeout=self.E_WAIT_TIMEOUT)
         self._ensure_cycle_full(self.CYCLE_FILL_TIMEOUT)
+        self._ensure_min_dwell(step_start)
         self.logger.info(f"ZeroDiagram: step_e_cycle end, cycle_full={bool(self.is_cycle_full())}")
         return True
 
@@ -147,19 +158,21 @@ class ZeroDiagram(Zero):
         step_start = self.clock.now()
         self.logger.info("ZeroDiagram: step_a_cycle [9] (1A打满环合)")
         timer = self.clock.timer(timeout=self.A_CYCLE_TIMEOUT)
-        # 至少打 1 下 A 确认衔接, 再连续 2 帧确认环合满
-        self.normal_attack()
-        self.sleep(self.ATTACK_INTERVAL)
-        while not timer.expired():
-            self.check_combat()
-            if self._is_cycle_full_stable():
-                break
+        prev_interval = getattr(self.task, "sleep_check_interval", 0.1)
+        self.task.sleep_check_interval = min(prev_interval, self.FAST_SOUND_CHECK_INTERVAL)
+        try:
+            # 至少打 1 下 A 确认衔接, 再连续 2 帧确认环合满
             self.normal_attack()
             self.sleep(self.ATTACK_INTERVAL)
-        while self.time_elapsed_accounting_for_freeze(step_start) < self.MIN_SWITCH_DWELL:
-            self.check_combat()
-            self.normal_attack()
-            self.sleep(self.ATTACK_INTERVAL)
+            while not timer.expired():
+                self.check_combat()
+                if self._is_cycle_full_stable():
+                    break
+                self.normal_attack()
+                self.sleep(self.ATTACK_INTERVAL)
+            self._ensure_min_dwell(step_start)
+        finally:
+            self.task.sleep_check_interval = prev_interval
         self.logger.info(
             f"ZeroDiagram: step_a_cycle end in {timer.elapsed():.2f}s, "
             f"cycle_full={bool(self.is_cycle_full())}"

@@ -35,6 +35,7 @@ class HotoriDiagram(Hotori):
     JUMP_LAND_WAIT = 0.72          # 跳劈落地恢复延迟 (防第2/3次起跳被落地硬直吞掉)
     TIMESTOP_AAAA_INTERVAL = 0.10  # 时停内一直A普攻间隔
     TIMESTOP_MAX_DURATION = 13.0   # 时停等待上限
+    MIN_SWITCH_DWELL = 1.15        # 步骤 [1] 4E 最短非冻结驻场秒数 (防切九原撞1.0s换人CD)
     INTRO_POLL_INTERVAL = 0.08     # 入场早退轮询间隔
     LOOP_TICK = 0.05               # 通用轮询间隔
 
@@ -195,6 +196,7 @@ class HotoriDiagram(Hotori):
 
     def step_e(self) -> bool:
         """步骤 [1]: 浔 E (开 5s 队友技能记录窗)."""
+        step_start = self.clock.now()
         self.logger.info("HotoriDiagram: step_e [1] (4E)")
         timer = self.clock.timer(timeout=self.E_WAIT_TIMEOUT)
         cast_ok = False
@@ -209,6 +211,10 @@ class HotoriDiagram(Hotori):
             self.sleep(self.LOOP_TICK)
         if not cast_ok:
             self.logger.warning(f"HotoriDiagram: 4E not ready within {self.E_WAIT_TIMEOUT:.1f}s")
+        while self.time_elapsed_accounting_for_freeze(step_start) < self.MIN_SWITCH_DWELL:
+            self.check_combat()
+            self.normal_attack()
+            self.sleep(self.LOOP_TICK)
         return True
 
     def step_q_attack(self) -> bool:

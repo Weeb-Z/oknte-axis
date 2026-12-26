@@ -26,6 +26,8 @@ class Daffodill12324(Daffodill):
     # ---- 可微调参数区 ----
     FIRST_Q_CHARGE_SECONDS = 5.5   # 开场首 Q 未亮时最多重击充能秒数
     BURST_Q_WAIT_TIMEOUT = 2.0     # 循环爆发前戏等待 Q 亮起上限
+    BURST_Q_RECENT_SKIP_GAP = 14.0 # 若过渡段刚放过真Q (<14s, 洞察45s/幻影移行30s仍在效), 不空等2s直接速检放E
+    BURST_Q_QUICK_CHECK = 0.25     # 过渡段刚放过Q时的快速Q检测上限
     HEAVY_ATTACK_TIME = 0.45       # 开场重击充能长按时长
     E_WAIT_TIMEOUT = 4.5           # 等待并释放 E 上限 (兼容 16s CD)
     SKILL_TIMEOUT = 3.0            # E 释放超时
@@ -279,12 +281,17 @@ class Daffodill12324(Daffodill):
         return True
 
     def step_burst_qe(self) -> bool:
-        """爆发前戏 [2]: 达芙 Q -> E (真 Q 放出后标记切回打特殊平A)."""
+        """爆发前戏 [2]: 达芙 Q -> E (真 Q 放出后标记切回打特殊平A; 若过渡段刚放过真Q则跳过2s空等直放E)."""
         step_start = self.clock.now()
         self.logger.info(f"Daffodill12324: step_burst_qe [2] (爆发达芙QE, has_intro={self.has_intro})")
         q_ok = False
         if self.task.combat_session.use_ultimate:
-            timer = self.clock.timer(timeout=self.BURST_Q_WAIT_TIMEOUT)
+            recently_cast_q = (
+                self._last_q_cast is not None
+                and self.time_elapsed_accounting_for_freeze(self._last_q_cast) < self.BURST_Q_RECENT_SKIP_GAP
+            )
+            q_wait = self.BURST_Q_QUICK_CHECK if (recently_cast_q and not self.ultimate_available()) else self.BURST_Q_WAIT_TIMEOUT
+            timer = self.clock.timer(timeout=q_wait)
             while not timer.expired():
                 self.check_combat()
                 if self.ultimate_available():

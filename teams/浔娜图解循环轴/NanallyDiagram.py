@@ -26,11 +26,13 @@ class NanallyDiagram(Nanally):
     CHASE_EVERY_TAPS = 6             # 每隔多少下普攻微步贴近一次
     CYCLE_CHASE_W_DOWN = 0.10        # 周期微步贴近 W 按下时长 (设0关闭)
     CYCLE_CONFIRM_DELAY = 0.06       # 环合满连续 2 帧防抖确认间隔
-    ZERO_E_SYNC_ELAPSED = 13.8       # 步骤 [5] 切零前, 零 E 至少已走过冷却秒数 (保证步骤 [6] 1E & [7] 3E 衔接)
+    ZERO_E_SYNC_ELAPSED = 12.8       # 步骤 [5] 切零前, 零 E 至少已走过冷却秒数 (切人+入场+Zero 4.5s容错精准衔接16s CD, 提速约1s/轮)
     STEP10_USE_QR = False            # 步骤 [10] 结尾是否交 (QR): False=保下轮步骤[5]记录3吃满全队Buff必开Q+R; 高充能可改True
-    STEP10_MIN_E_ELAPSED = 12.5      # 步骤 [10] 离开前, 娜娜莉 E 至少走过非冻结秒数 (保证下轮步骤 [5] 记录3 2E/2Q 零CD碰撞)
+    STEP10_MIN_E_ELAPSED = 9.8       # 步骤 [10] 离开前, 娜娜莉 E 至少走过非冻结秒数 (后续[11]->[1]->[2]->[3]->[4]实耗~7.0s, 9.8+7.0>=16s零撞CD且省~2.7s/轮)
     STEP5_A_CAP = 15.5               # 步骤 [5] 一直A 安全上限
-    STEP10_A_CAP = 16.0              # 步骤 [10] 一直A 安全上限
+    STEP10_A_CAP = 15.0              # 步骤 [10] 一直A 安全上限
+    MIN_SWITCH_DWELL = 1.15          # 单步最短非冻结驻场时间 (防换人CD假切人)
+    FAST_SOUND_CHECK_INTERVAL = 0.025  # 一直A期 25ms 轮询声音闪避标志 (不改阈值, 缩短约75ms反应延迟, 提升无奶队生存)
     INTRO_POLL_INTERVAL = 0.05       # 入场早退轮询间隔
     LOOP_TICK = 0.04                 # 通用轮询间隔
 
@@ -161,19 +163,31 @@ class NanallyDiagram(Nanally):
             self.sleep(self.ARC_POST_DELAY)
         return q_ok
 
-    def _attack_until_ready(self, cap: float, ready_fn, label: str):
-        """持续高频一直A, 周期微步贴近防打空, 满足连续2帧满环合 + 同步条件后立刻交接."""
+    def _ensure_min_dwell(self, step_start: float):
+        while self.time_elapsed_accounting_for_freeze(step_start) < self.MIN_SWITCH_DWELL:
+            self.check_combat()
+            self.normal_attack()
+            self.sleep(self.ATTACK_TAP_INTERVAL)
+
+    def _attack_until_ready(self, cap: float, ready_fn, label: str, step_start: float):
+        """持续高频一直A, 周期微步贴近防打空, 25ms响应声音闪避, 满足连续2帧满环合 + 同步条件后立刻交接."""
         timer = self.clock.timer(timeout=cap)
         taps = 0
-        while not timer.expired():
-            self.check_combat()
-            if ready_fn() and self._is_cycle_full_stable():
-                break
-            if self.CHASE_EVERY_TAPS > 0 and taps > 0 and (taps % self.CHASE_EVERY_TAPS == 0):
-                self._nudge_toward_target(self.CYCLE_CHASE_W_DOWN)
-            self.normal_attack()
-            taps += 1
-            self.sleep(self.ATTACK_TAP_INTERVAL)
+        prev_interval = getattr(self.task, "sleep_check_interval", 0.1)
+        self.task.sleep_check_interval = min(prev_interval, self.FAST_SOUND_CHECK_INTERVAL)
+        try:
+            while not timer.expired():
+                self.check_combat()
+                if ready_fn() and self._is_cycle_full_stable():
+                    break
+                if self.CHASE_EVERY_TAPS > 0 and taps > 0 and (taps % self.CHASE_EVERY_TAPS == 0):
+                    self._nudge_toward_target(self.CYCLE_CHASE_W_DOWN)
+                self.normal_attack()
+                taps += 1
+                self.sleep(self.ATTACK_TAP_INTERVAL)
+            self._ensure_min_dwell(step_start)
+        finally:
+            self.task.sleep_check_interval = prev_interval
 
         self.logger.info(
             f"NanallyDiagram: {label} handoff after {timer.elapsed():.2f}s "
@@ -183,6 +197,7 @@ class NanallyDiagram(Nanally):
     def step_record3_eqr_a(self) -> bool:
         """步骤 [5] 记录3: EQR+一直A -> 满环合且零 1E 接近就绪时交接切零."""
         self._sync_combat_session()
+        step_start = self.clock.now()
         self.logger.info("NanallyDiagram: step_record3_eqr_a [5] (记录3 EQR+一直A)")
         self._try_cast_e(label="step5")
         self._try_cast_q_and_r(label="step5")
@@ -190,12 +205,14 @@ class NanallyDiagram(Nanally):
             cap=self.STEP5_A_CAP,
             ready_fn=lambda: self.is_cycle_full() and self._zero_e_ready_soon(),
             label="step5",
+            step_start=step_start,
         )
         return True
 
     def step_loop_eqr_a(self) -> bool:
-        """步骤 [10]: E(QR)+一直A -> 默认留 Q+R 给下轮步骤 [5] 记录3 满Buff爆发, 满环合且 2E>=12.5s 后切零."""
+        """步骤 [10]: E(QR)+一直A -> 默认留 Q+R 给下轮步骤 [5] 记录3 满Buff爆发, 满环合且 2E>=9.8s 后切零."""
         self._sync_combat_session()
+        step_start = self.clock.now()
         self.logger.info(
             f"NanallyDiagram: step_loop_eqr_a [10] (E{'+QR' if self.STEP10_USE_QR else ''}+一直A)"
         )
@@ -206,6 +223,7 @@ class NanallyDiagram(Nanally):
             cap=self.STEP10_A_CAP,
             ready_fn=lambda: self.is_cycle_full() and self._e_elapsed() >= self.STEP10_MIN_E_ELAPSED,
             label="step10",
+            step_start=step_start,
         )
         return True
 
