@@ -1,0 +1,68 @@
+{
+  "_comment": "实机 ok-script.log / 录屏测得的真实动画冻结时长、后摇与冷却周期 (独立于上游 ntetools，sync_ntetools.py 不会覆盖此文件)",
+  "global": {
+    "switch_cd_sec": 1.05,
+    "safe_min_dwell_sec": 1.15,
+    "real_q_min_duration_sec": 1.0,
+    "cycle_debounce_delay_sec": 0.05
+  },
+  "characters": {
+    "达芙蒂尔": {
+      "q_freeze_sec": 5.75,
+      "e_confirm_sec": 0.68,
+      "e_cd_sec": 16.0,
+      "insight_debuff_sec": 45.0,
+      "special_na_window_sec": 30.0,
+      "special_na_dwell_sec": 1.40,
+      "notes": "Q后获得2次幻影移行(切人再切回平A触发)，洞察持续45s"
+    },
+    "早雾": {
+      "q_freeze_sec": 3.60,
+      "q_nonfreeze_cycle_sec": 26.0,
+      "e_confirm_sec": 0.72,
+      "e_down_time_sec": 0.25,
+      "e_cd_sec": 16.0,
+      "q_buff_duration_sec": 20.0
+    },
+    "阿德勒": {
+      "q_freeze_sec": 3.10,
+      "q_cd_sec": 20.0,
+      "e_confirm_sec": 0.35,
+      "e_cd_sec": 16.0,
+      "shield_duration_sec": 8.0,
+      "shield_c6_duration_sec": 12.0
+    },
+    "残虹": {
+      "gold_e_duration_sec": 2.3,
+      "purple_e_duration_sec": 6.3,
+      "q1_freeze_sec": 4.90,
+      "q2_freeze_sec": 4.92,
+      "full_ee_pair_sec": 9.5,
+      "notes": "官方 click_zankou_skill 黄E绑1s普攻、紫E绑2s普攻；双Q后后段ee超时需>=14.5s"
+    },
+    "浔": {
+      "q_timestop_sec": 13.8,
+      "e_confirm_sec": 1.05,
+      "record_window_sec": 5.0
+    },
+    "娜娜莉": {
+      "q_freeze_sec": 3.75,
+      "e_confirm_sec": 1.85,
+      "e_cd_sec": 16.0
+    },
+    "九原": {
+      "q_freeze_sec": 5.60,
+      "e_confirm_sec": 0.45,
+      "e_cd_sec": 16.0
+    },
+    "零": {
+      "q_freeze_sec": 4.10,
+      "e_confirm_sec": 0.35,
+      "e_cd_sec": 16.0
+    },
+    "妮夏": {
+      "heavy_z_duration_sec": 3.4,
+      "notes": "官方 Nitsa.py 实测连放 E 至进 CD 后长按 Z 3.4s 接 Q"
+    }
+  }
+}

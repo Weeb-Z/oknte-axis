@@ -1,0 +1,280 @@
+[
+  {
+    "id": "yeermu",
+    "name": "曳尔沐",
+    "star": "S",
+    "element": "光",
+    "arcType": "固态",
+    "role": "增益",
+    "sort": 1,
+    "img": "assets/imgs/34db63bd273a.webp"
+  },
+  {
+    "id": "mingyinlin",
+    "name": "明音凛",
+    "star": "S",
+    "element": "相",
+    "arcType": "液态",
+    "role": "输出",
+    "sort": 2,
+    "img": "assets/imgs/9798c2a224fc.webp"
+  },
+  {
+    "id": "heiyu",
+    "name": "黑羽",
+    "star": "S",
+    "element": "魂",
+    "arcType": "气态",
+    "role": "输出",
+    "sort": 3,
+    "img": "assets/imgs/45cd1efbb211.webp"
+  },
+  {
+    "id": "lingke",
+    "name": "灵可",
+    "star": "S",
+    "element": "灵",
+    "arcType": "等离子",
+    "role": "输出",
+    "sort": 5,
+    "img": "assets/imgs/da43da87dd29.webp"
+  },
+  {
+    "id": "canhong",
+    "name": "残虹",
+    "star": "S",
+    "element": "咒",
+    "arcType": "气态",
+    "role": "输出",
+    "sort": 6,
+    "img": "assets/imgs/dec9c5b6dca2.webp"
+  },
+  {
+    "id": "yiluoyi",
+    "name": "伊洛伊",
+    "star": "S",
+    "element": "灵",
+    "arcType": "液态",
+    "role": "生存",
+    "sort": 7,
+    "img": "assets/imgs/a25857196d99.webp"
+  },
+  {
+    "id": "zhenhong",
+    "name": "真红",
+    "star": "S",
+    "element": "光",
+    "arcType": "聚合",
+    "role": "输出",
+    "sort": 8,
+    "img": "assets/imgs/a68aa2a2ea64.webp"
+  },
+  {
+    "id": "kaesi",
+    "name": "卡厄斯",
+    "star": "S",
+    "element": "相",
+    "arcType": "聚合",
+    "role": "输出",
+    "sort": 9,
+    "img": "assets/imgs/7453b8f855bf.webp"
+  },
+  {
+    "id": "anhunqu",
+    "name": "安魂曲",
+    "star": "S",
+    "element": "暗",
+    "arcType": "液态",
+    "role": "输出",
+    "sort": 10,
+    "img": "assets/imgs/49a0ba982635.webp"
+  },
+  {
+    "id": "xun",
+    "name": "浔",
+    "star": "S",
+    "element": "光",
+    "arcType": "固态",
+    "role": "增益",
+    "sort": 11,
+    "img": "assets/imgs/59109528668f.webp"
+  },
+  {
+    "id": "nanali",
+    "name": "娜娜莉",
+    "star": "S",
+    "element": "灵",
+    "arcType": "等离子",
+    "role": "输出",
+    "sort": 12,
+    "img": "assets/imgs/45267988e75c.webp"
+  },
+  {
+    "id": "ling",
+    "name": "零",
+    "star": "S",
+    "element": "光",
+    "arcType": "固态",
+    "role": "输出",
+    "sort": 13,
+    "img": "assets/imgs/4b09aad7b7d8.webp"
+  },
+  {
+    "id": "xiaozhi",
+    "name": "小吱",
+    "star": "S",
+    "element": "光",
+    "arcType": "气态",
+    "role": "输出",
+    "sort": 14,
+    "img": "assets/imgs/6f9850f57353.webp"
+  },
+  {
+    "id": "zaowu",
+    "name": "早雾",
+    "star": "S",
+    "element": "咒",
+    "arcType": "气态",
+    "role": "增益",
+    "sort": 15,
+    "img": "assets/imgs/10cfaca2d4e1.webp"
+  },
+  {
+    "id": "hasuoer",
+    "name": "哈索尔",
+    "star": "S",
+    "element": "相",
+    "arcType": "等离子",
+    "role": "输出",
+    "sort": 16,
+    "img": "assets/imgs/52112b3e5d40.webp"
+  },
+  {
+    "id": "fadiya",
+    "name": "法帝娅",
+    "star": "S",
+    "element": "魂",
+    "arcType": "聚合",
+    "role": "生存",
+    "sort": 17,
+    "img": "assets/imgs/e080f352f277.webp"
+  },
+  {
+    "id": "dafudier",
+    "name": "达芙蒂尔",
+    "star": "S",
+    "element": "暗",
+    "arcType": "液态",
+    "role": "输出",
+    "sort": 18,
+    "img": "assets/imgs/77fc7d6de5ad.webp"
+  },
+  {
+    "id": "jiuyuan",
+    "name": "九原",
+    "star": "S",
+    "element": "灵",
+    "arcType": "固态",
+    "role": "输出",
+    "sort": 19,
+    "img": "assets/imgs/ce691c344a85.webp"
+  },
+  {
+    "id": "baizang",
+    "name": "白藏",
+    "star": "S",
+    "element": "咒",
+    "arcType": "聚合",
+    "role": "输出",
+    "sort": 20,
+    "img": "assets/imgs/dbcc4fa2bfd0.webp"
+  },
+  {
+    "id": "yi",
+    "name": "翳",
+    "star": "A",
+    "element": "相",
+    "arcType": "气态",
+    "role": "输出",
+    "sort": 21,
+    "img": "assets/imgs/bb823a3900ce.webp"
+  },
+  {
+    "id": "haniya",
+    "name": "哈尼娅",
+    "star": "A",
+    "element": "魂",
+    "arcType": "固态",
+    "role": "增益",
+    "sort": 22,
+    "img": "assets/imgs/da5014d1c4da.webp"
+  },
+  {
+    "id": "adele",
+    "name": "阿德勒",
+    "star": "A",
+    "element": "咒",
+    "arcType": "聚合",
+    "role": "生存",
+    "sort": 23,
+    "img": "assets/imgs/e21c3bab5646.webp"
+  },
+  {
+    "id": "bohe",
+    "name": "薄荷",
+    "star": "A",
+    "element": "灵",
+    "arcType": "液态",
+    "role": "输出",
+    "sort": 24,
+    "img": "assets/imgs/4f8cecbbfbc2.webp"
+  },
+  {
+    "id": "haiyue",
+    "name": "海月",
+    "star": "A",
+    "element": "魂",
+    "arcType": "等离子",
+    "role": "输出",
+    "sort": 25,
+    "img": "assets/imgs/d12fdfaf7862.webp"
+  },
+  {
+    "id": "aidejia",
+    "name": "埃德嘉",
+    "star": "A",
+    "element": "光",
+    "arcType": "液态",
+    "role": "生存",
+    "sort": 26,
+    "img": "assets/imgs/d743fa057eff.webp"
+  },
+  {
+    "id": "exe",
+    "name": "Exe",
+    "star": "S",
+    "element": "暗",
+    "arcType": "等离子",
+    "role": "输出",
+    "sort": 27,
+    "img": "assets/imgs/5847d6202426.webp"
+  },
+  {
+    "id": "huili",
+    "name": "绘莉",
+    "star": "",
+    "role": "",
+    "element": "咒",
+    "arcType": "聚合",
+    "sort": 28,
+    "img": "assets/imgs/e7255dea4ed3.webp"
+  },
+  {
+    "id": "custom_mwz0n1am_oq4j",
+    "name": "妮夏",
+    "star": "S",
+    "element": "魂",
+    "arcType": "固态",
+    "role": "主力输出"
+  }
+]

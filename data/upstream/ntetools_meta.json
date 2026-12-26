@@ -1,0 +1,12 @@
+{
+  "source": "https://www.ntetools.com/dps/",
+  "synced_at_utc": "2026-12-26T22:27:53.306536+00:00",
+  "html_sha256": "78bf10dc60a33686247c28a4a77db34aa0e4e00472c3660b020296e6866c9ddb",
+  "html_bytes": 2379885,
+  "counts": {
+    "characters": 28,
+    "profiles": 36,
+    "arcs": 49
+  },
+  "note": "仅覆盖 data/upstream/，绝不修改 data/custom/ 与 teams/。"
+}
